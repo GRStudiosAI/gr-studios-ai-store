@@ -1,0 +1,42 @@
+{
+  "items": {
+    "home": {
+      "label": "Home",
+      "path": "/"
+    },
+    "videos": {
+      "label": "Videos",
+      "path": "/videos"
+    },
+    "feed": {
+      "label": "Feed",
+      "path": "/feed"
+    },
+    "library": {
+      "label": "Library",
+      "path": "/library"
+    },
+    "search": {
+      "label": "Search",
+      "path": "/search"
+    },
+    "downloads": {
+      "label": "Download",
+      "path": "/downloads"
+    }
+  },
+  "desktopPrimary": [
+    "home",
+    "videos",
+    "feed",
+    "library",
+    "downloads"
+  ],
+  "mobileBottom": [
+    "home",
+    "feed",
+    "search",
+    "library",
+    "downloads"
+  ]
+}

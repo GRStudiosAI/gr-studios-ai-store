@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "color": {
+    "background": "#020205",
+    "surface": "#020617",
+    "text": "#cbd5e1",
+    "textPrimary": "#ffffff",
+    "textMuted": "#94a3b8",
+    "primary": "#9333ea",
+    "secondary": "#06b6d4",
+    "neonPurple": "#a855f7",
+    "neonPurpleLight": "#c084fc",
+    "neonCyan": "#22d3ee",
+    "neonCyanDeep": "#06b6d4",
+    "neonPink": "#ec4899",
+    "border": "rgba(255, 255, 255, 0.1)"
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "display": "Orbitron, sans-serif",
+      "mono": "JetBrains Mono, ui-monospace, SFMono-Regular, monospace"
+    },
+    "mobileHeading": {
+      "h1": { "min": "1.25rem", "preferred": "5.5vw", "max": "1.85rem", "lineHeight": 1.2 },
+      "h2": { "min": "1.1rem", "preferred": "4.5vw", "max": "1.45rem", "lineHeight": 1.25 },
+      "h3": { "min": "0.95rem", "preferred": "3.8vw", "max": "1.2rem", "lineHeight": 1.3 },
+      "h4": { "min": "0.875rem", "preferred": "3.2vw", "max": "1.05rem", "lineHeight": 1.35 }
+    }
+  },
+  "spacing": {
+    "mobileGlassPanel": "0.875rem",
+    "glassPanel": "0.75rem",
+    "compactMobileCard": "0.5rem",
+    "compactMobileSectionX": "0.5rem",
+    "compactMobileSectionY": "0.75rem",
+    "compactTabletCard": "0.75rem"
+  },
+  "shape": {
+    "glassPanelRadius": "0.75rem",
+    "compactMobileCardRadius": "0.5rem",
+    "compactTabletCardRadius": "0.75rem"
+  },
+  "effects": {
+    "purpleGlow": "0 0 15px rgba(168, 85, 247, 0.2)",
+    "cyanGlow": "0 0 15px rgba(34, 211, 238, 0.2)"
+  }
+}

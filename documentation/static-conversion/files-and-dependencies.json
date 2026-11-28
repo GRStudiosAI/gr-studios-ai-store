@@ -1,0 +1,421 @@
+{
+  "scope": "D:\\Projects\\Websites\\store",
+  "deployable_directory": "D:\\Projects\\Websites\\store\\website",
+  "created_or_modified_files": [
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "created"
+    },
+    {
+      "path": "website\\android-chrome-192x192.png",
+      "status": "created"
+    },
+    {
+      "path": "website\\android-chrome-512x512.png",
+      "status": "created"
+    },
+    {
+      "path": "website\\apple-touch-icon.png",
+      "status": "created"
+    },
+    {
+      "path": "website\\favicon-16x16.png",
+      "status": "created"
+    },
+    {
+      "path": "website\\favicon-32x32.png",
+      "status": "created"
+    },
+    {
+      "path": "website\\favicon.ico",
+      "status": "created"
+    },
+    {
+      "path": "website\\icon.svg",
+      "status": "created"
+    },
+    {
+      "path": "website\\index.html",
+      "status": "modified"
+    },
+    {
+      "path": "website\\logo.svg",
+      "status": "created"
+    },
+    {
+      "path": "website\\manifest.json",
+      "status": "created"
+    },
+    {
+      "path": "website\\site.webmanifest",
+      "status": "modified"
+    },
+    {
+      "path": "website\\styles.css",
+      "status": "created"
+    },
+    {
+      "path": "website\\sw.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\account.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\api.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\app.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\cart.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\firebase.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\notifications.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\payments.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\js\\ui.js",
+      "status": "created"
+    },
+    {
+      "path": "website\\config\\public.json",
+      "status": "created"
+    },
+    {
+      "path": "scripts\\static-conversion\\report.py",
+      "status": "created"
+    },
+    {
+      "path": "scripts\\static-conversion\\retire-framework.py",
+      "status": "created"
+    },
+    {
+      "path": "scripts\\static-conversion\\verify.py",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\PUBLIC-SOURCE.md",
+      "status": "modified"
+    },
+    {
+      "path": "documentation\\static-conversion\\before-files.json",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\static-conversion\\files-and-dependencies.json",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\static-conversion\\REPORT.md",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\static-conversion\\retired-files.json",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\static-conversion\\source-inspection.json",
+      "status": "created"
+    },
+    {
+      "path": "documentation\\static-conversion\\verification.json",
+      "status": "created"
+    }
+  ],
+  "retired_paths_preserved": [
+    {
+      "from": "website\\src",
+      "to": "documents\\legacy-react-store\\website\\src"
+    },
+    {
+      "from": "website\\package.json",
+      "to": "documents\\legacy-react-store\\website\\package.json"
+    },
+    {
+      "from": "website\\bun.lock",
+      "to": "documents\\legacy-react-store\\website\\bun.lock"
+    },
+    {
+      "from": "website\\tsconfig.json",
+      "to": "documents\\legacy-react-store\\website\\tsconfig.json"
+    },
+    {
+      "from": "website\\vite-env.d.ts",
+      "to": "documents\\legacy-react-store\\website\\vite-env.d.ts"
+    },
+    {
+      "from": "website\\vite.config.ts",
+      "to": "documents\\legacy-react-store\\website\\vite.config.ts"
+    },
+    {
+      "from": "website\\README.md",
+      "to": "documents\\legacy-react-store\\website\\README.md"
+    },
+    {
+      "from": "website\\.env.example",
+      "to": "documents\\legacy-react-store\\website\\.env.example"
+    },
+    {
+      "from": "website\\.gitignore",
+      "to": "documents\\legacy-react-store\\website\\.gitignore"
+    },
+    {
+      "from": "website\\.gitkeep",
+      "to": "documents\\legacy-react-store\\website\\.gitkeep"
+    },
+    {
+      "from": "website\\metadata.json",
+      "to": "documents\\legacy-react-store\\website\\metadata.json"
+    },
+    {
+      "from": "website\\site.webmanifest",
+      "to": "documents\\legacy-react-store\\website\\site.webmanifest"
+    },
+    {
+      "from": "website\\public\\.gitkeep",
+      "to": "documents\\legacy-react-store\\website\\public\\.gitkeep"
+    },
+    {
+      "from": "website\\public\\android-chrome-192x192.png",
+      "to": "website\\android-chrome-192x192.png"
+    },
+    {
+      "from": "website\\public\\android-chrome-512x512.png",
+      "to": "website\\android-chrome-512x512.png"
+    },
+    {
+      "from": "website\\public\\apple-touch-icon.png",
+      "to": "website\\apple-touch-icon.png"
+    },
+    {
+      "from": "website\\public\\favicon-16x16.png",
+      "to": "website\\favicon-16x16.png"
+    },
+    {
+      "from": "website\\public\\favicon-32x32.png",
+      "to": "website\\favicon-32x32.png"
+    },
+    {
+      "from": "website\\public\\favicon.ico",
+      "to": "website\\favicon.ico"
+    },
+    {
+      "from": "website\\public\\firebase-messaging-sw.js",
+      "to": "documents\\legacy-react-store\\website\\public\\firebase-messaging-sw.js"
+    },
+    {
+      "from": "website\\public\\icon.svg",
+      "to": "website\\icon.svg"
+    },
+    {
+      "from": "website\\public\\logo.svg",
+      "to": "website\\logo.svg"
+    },
+    {
+      "from": "website\\public\\manifest.json",
+      "to": "website\\manifest.json"
+    },
+    {
+      "from": "website\\public\\sw.js",
+      "to": "documents\\legacy-react-store\\website\\public\\sw.js"
+    }
+  ],
+  "protected_root_files": [
+    {
+      "file": "package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\.env.example",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\.gitkeep",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\index.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\music\\index.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\music\\layout.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\music\\navigation.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\music\\README.md",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\shared-config\\src\\music\\theme.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\.gitkeep",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-ui\\.gitkeep",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-ui\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-ui\\README.md",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\.env.example",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\.gitkeep",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\index.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\music\\index.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\music\\layout.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\music\\navigation.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\music\\README.md",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-config\\src\\music\\theme.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-api\\.gitkeep",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-api\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-api\\src\\client.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-api\\src\\index.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\repository-shared\\shared-api\\src\\types.ts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\platform-navigation\\index.js",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\platform-navigation\\index.test.js",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\platform-navigation\\package.json",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\api-client\\index.d.mts",
+      "unchanged": true
+    },
+    {
+      "file": "packages\\api-client\\index.mjs",
+      "unchanged": true
+    },
+    {
+      "file": "apps\\.gatekeep",
+      "unchanged": true
+    },
+    {
+      "file": ".githooks\\pre-commit",
+      "unchanged": true
+    }
+  ],
+  "obsolete_website_package_dependencies": [
+    "@dnd-kit/core",
+    "@dnd-kit/utilities",
+    "@google-pay/button-react",
+    "@simplewebauthn/browser",
+    "@stripe/react-stripe-js",
+    "@stripe/stripe-js",
+    "@supabase/supabase-js",
+    "@tailwindcss/vite",
+    "@types/node",
+    "@types/react-grid-layout",
+    "@vitejs/plugin-react",
+    "autoprefixer",
+    "axios",
+    "clsx",
+    "esbuild",
+    "firebase",
+    "lucide-react",
+    "motion",
+    "react",
+    "react-dom",
+    "react-draggable",
+    "react-grid-layout",
+    "react-resizable-panels",
+    "tailwind-merge",
+    "tailwindcss",
+    "tsx",
+    "typescript",
+    "vite",
+    "wavesurfer.js"
+  ],
+  "root_development_files_preserved_pending_separate_cleanup_decision": true,
+  "no_files_permanently_deleted": true,
+  "runtime_verification": false,
+  "remote_operations": false
+}

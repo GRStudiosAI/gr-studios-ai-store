@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "verification_type": "Static inspection and syntax parsing only; application not executed",
+  "deployable_file_count": 23,
+  "javascript_syntax_checks": [
+    {
+      "file": "sw.js",
+      "passed": true
+    },
+    {
+      "file": "js\\account.js",
+      "passed": true
+    },
+    {
+      "file": "js\\api.js",
+      "passed": true
+    },
+    {
+      "file": "js\\app.js",
+      "passed": true
+    },
+    {
+      "file": "js\\cart.js",
+      "passed": true
+    },
+    {
+      "file": "js\\firebase.js",
+      "passed": true
+    },
+    {
+      "file": "js\\notifications.js",
+      "passed": true
+    },
+    {
+      "file": "js\\payments.js",
+      "passed": true
+    },
+    {
+      "file": "js\\ui.js",
+      "passed": true
+    }
+  ],
+  "inline_script_checks": 1,
+  "local_html_asset_references_checked": 8,
+  "branding_assets": [
+    {
+      "file": "android-chrome-192x192.png",
+      "unchanged": true
+    },
+    {
+      "file": "android-chrome-512x512.png",
+      "unchanged": true
+    },
+    {
+      "file": "apple-touch-icon.png",
+      "unchanged": true
+    },
+    {
+      "file": "favicon-16x16.png",
+      "unchanged": true
+    },
+    {
+      "file": "favicon-32x32.png",
+      "unchanged": true
+    },
+    {
+      "file": "favicon.ico",
+      "unchanged": true
+    },
+    {
+      "file": "icon.svg",
+      "unchanged": true
+    },
+    {
+      "file": "logo.svg",
+      "unchanged": true
+    }
+  ],
+  "firebase_client_config_byte_for_byte_preserved": true,
+  "gatekeep_files_preserved": 1,
+  "framework_or_build_required": false,
+  "dist_or_build_generated": false,
+  "missing_site_urls": [
+    "Admin",
+    "App Store",
+    "Authentication",
+    "Cloud",
+    "Documents",
+    "Social",
+    "Streaming"
+  ],
+  "remote_operations": false,
+  "payment_transactions": false,
+  "live_service_changes": false,
+  "runtime_functionality_verified": false,
+  "problems": []
+}

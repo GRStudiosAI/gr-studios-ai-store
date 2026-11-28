@@ -1,0 +1,9 @@
+{
+  "name": "@grstudios/platform-navigation",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
