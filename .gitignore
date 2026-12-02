@@ -19,3 +19,10 @@ google-services.json
 
 # Obsolete source
 documents/legacy-react-store/
+firebase-adminsdk*.json
+*service_account*.json
+google-credentials.json
+google-service-account.json
+application_default_credentials.json
+firebase.admin.json
+firebase.store.json
