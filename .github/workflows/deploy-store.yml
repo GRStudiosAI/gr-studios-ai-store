@@ -1,0 +1,119 @@
+name: Build and Deploy Public Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the validated Store to GitHub Pages
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-store-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate and Build Store
+    runs-on: ubuntu-latest
+
+    env:
+      PLATFORM_ASSET_BASE: /
+
+    steps:
+      - name: Checkout Store source
+        uses: actions/checkout@v4
+        with:
+          ref: website
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install locked build dependencies
+        run: npm --prefix website ci --include=dev --no-audit --no-fund
+
+      - name: Validate TypeScript
+        run: npm --prefix website run lint
+
+      - name: Build public Store
+        run: npm --prefix website run build
+
+      - name: Validate compiled website
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f website/dist/index.html
+          test -f website/dist/manifest.json
+          test -f website/dist/sw.js
+          test -f website/dist/icon.svg
+          test -f website/dist/logo.svg
+          test -d website/dist/assets
+
+          if grep -q '/src/main.tsx' website/dist/index.html; then
+            echo "Uncompiled source entry detected."
+            exit 1
+          fi
+
+          if grep -q '/apps/store/manifest.json' website/dist/index.html; then
+            echo "Obsolete manifest path detected."
+            exit 1
+          fi
+
+          if find website/dist -type f \( \
+            -name '.env*' -o \
+            -name '*.pem' -o \
+            -name '*.key' -o \
+            -name 'firebase-applet-config.json' -o \
+            -name 'google-services.json' -o \
+            -name '*service-account*.json' \
+          \) | grep -q .; then
+            echo "Prohibited configuration file detected."
+            exit 1
+          fi
+
+          touch website/dist/.nojekyll
+
+          echo "Compiled Store validation passed."
+
+      - name: Upload validated build
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-store-build
+          path: website/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload GitHub Pages artifact
+        if: ${{ inputs.deploy }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist/
+
+  deploy:
+    name: Deploy Public Store
+    if: ${{ inputs.deploy }}
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy validated Store
+        id: deployment
+        uses: actions/deploy-pages@v4
