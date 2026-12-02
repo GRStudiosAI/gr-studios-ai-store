@@ -1,0 +1,10 @@
+{
+  "name": "GR Studios AI Store",
+  "description": "A high-fidelity futuristic social media platform featuring real-time feeds, music streaming, and a true Twitch-style resizable creator workspace with embedded chat and nested activity panels.",
+  "requestFramePermissions": [
+    "notifications",
+    "publickey-credentials-get",
+    "publickey-credentials-create"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

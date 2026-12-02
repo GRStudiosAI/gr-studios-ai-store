@@ -28,8 +28,7 @@ jobs:
       - name: Checkout Store source
         uses: actions/checkout@v4
         with:
-          ref: website
-
+          ref: main
       - name: Configure Node.js
         uses: actions/setup-node@v4
         with:

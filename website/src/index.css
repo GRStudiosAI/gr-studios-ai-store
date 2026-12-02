@@ -1,0 +1,443 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-neon-red: var(--neon-red); 
+  --color-neon-red-glow: var(--neon-red-glow);
+  --color-neon-blue: var(--neon-blue);
+  --color-neon-purple: var(--neon-purple);
+  --color-neon-pink: var(--neon-pink);
+  --color-neon-cyan: var(--neon-cyan);
+}
+
+/* ==========================================================
+   FACEBOOK/META LIGHT THEME DESIGN TOKENS (Default)
+   Soft, clean, off-white surface colors with high contrast text
+============================================================ */
+
+:root {
+  /* THEME CORE COLORS - Muted professional Meta Blue tones */
+  --neon-red: #1877f2; /* Unified brand Meta Blue */
+  --neon-red-rgb: 24, 119, 242;
+  --neon-red-glow: rgba(24, 119, 242, 0.08);
+  --neon-blue: #1877f2; /* Facebook Blue */
+  --neon-blue-rgb: 24, 119, 242;
+  --neon-purple: #65676b;
+  --neon-pink: #1877f2; /* Remapped pink to Meta Blue */
+  --neon-cyan: #1877f2; /* Remapped cyan to Meta Blue */
+  --neon-cyan-rgb: 24, 119, 242;
+
+  /* CORE BACKGROUNDS - Matches Facebook Light Mode Precisely */
+  --bg-primary: #f0f2f5; /* Light soft off-white background */
+  --bg-secondary: #ffffff; /* Clean white for sidebars, headers, panels */
+  --bg-tertiary: #e4e6eb; /* Soft separators and active indicators */
+
+  --bg-elevated: #ffffff; /* Modal, dropdowns, popups */
+  --bg-overlay: rgba(240, 242, 245, 0.88);
+
+  /* TYPOGRAPHY */
+  --text-primary: #1c1e21; /* Rich dark charcoal reading text */
+  --text-secondary: #65676b; /* Soft gray secondary labels */
+  --text-muted: #8a8d91; /* Accessible light gray caption text */
+  --text-accent: #1877f2; /* Active elements accent blue */
+
+  /* INTERACTIVE COMPONENTS */
+  --card-bg: #ffffff;
+  --card-hover: #f2f3f5;
+
+  --panel-bg: rgba(255, 255, 255, 0.96);
+  --modal-bg: #ffffff;
+
+  /* BORDERS */
+  --border-primary: #dadde1; /* High distinction gray border */
+  --border-secondary: #ccd0d5;
+
+  /* CYAN TEXT ACCESSIBILITY OVERRIDE */
+  --neon-cyan-text: #1877f2;
+
+  /* SHADOWS & GRAPHICS */
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-medium: 0 4px 12px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  --glow-primary: 0 0 10px rgba(24, 119, 242, 0.15);
+}
+
+/* ==========================================================
+   FACEBOOK/META DARK THEME DESIGN TOKENS
+   Deep slate carbon styling with subtle layered gradients 
+============================================================ */
+
+[data-theme='dark'],
+.dark {
+  /* THEME CORE COLORS - Muted professional Meta Blue tones */
+  --neon-red: #2d88ff; /* Unified dark mode brand Meta Blue */
+  --neon-red-rgb: 45, 136, 255;
+  --neon-red-glow: rgba(45, 136, 255, 0.15);
+  --neon-blue: #2d88ff; /* Facebook Active Accent Dark Blue */
+  --neon-blue-rgb: 45, 136, 255;
+  --neon-purple: #a8abaf;
+  --neon-pink: #2d88ff; /* Remapped pink to Meta Blue */
+  --neon-cyan: #2d88ff; /* Unified accent to match modern Meta Dark UI */
+  --neon-cyan-rgb: 45, 136, 255;
+
+  /* CORE BACKGROUNDS - Matches Facebook Dark Mode Precisely */
+  --bg-primary: #18191a; /* Elegant slate carbon-gray */
+  --bg-secondary: #242526; /* Main cards, sidebars and headers */
+  --bg-tertiary: #3a3b3c; /* Elevated components and borders */
+
+  --bg-elevated: #242526; /* Highlighted dropdown cards and menus */
+  --bg-overlay: rgba(24, 25, 26, 0.90);
+
+  /* TYPOGRAPHY */
+  --text-primary: #e4e6eb; /* Gentle eye-safe contrast-rich gray */
+  --text-secondary: #b0b3b8; /* Muted reading labels */
+  --text-muted: #8a8f94; /* Accessible captions and dates */
+  --text-accent: #2d88ff;
+
+  /* INTERACTIVE COMPONENTS */
+  --card-bg: #242526;
+  --card-hover: #3a3b3c;
+
+  --panel-bg: rgba(36, 37, 38, 0.96);
+  --modal-bg: #242526;
+
+  /* BORDERS */
+  --border-primary: #3e4042; /* Soft separation outline */
+  --border-secondary: #4e5154;
+
+  /* CYAN TEXT IN DARK MODE */
+  --neon-cyan-text: #2d88ff;
+
+  /* SHADOWS & GRAPHICS */
+  --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-medium: 0 12px 28px rgba(0, 0, 0, 0.65), 0 8px 10px rgba(0, 0, 0, 0.55);
+
+  --glow-primary: 0 0 12px rgba(45, 136, 255, 0.20);
+}
+
+/* =========================
+   BASE LAYOUT RESETS
+========================= */
+
+@layer base {
+  html {
+    background: var(--bg-primary);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    @apply font-sans antialiased transition-colors duration-200;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  #root {
+    background: var(--bg-primary);
+    min-height: 100vh;
+  }
+
+  /* Core resets to fit Facebook modern look natively */
+  hr {
+    border-color: var(--border-primary);
+    opacity: 0.6;
+  }
+}
+
+/* =========================
+   UTILITIES & POLISH
+========================= */
+
+@layer utilities {
+  .glass-panel {
+    @apply border border-[var(--border-primary)] shadow-[var(--shadow-medium)] transition-all duration-200;
+    background: var(--panel-bg);
+  }
+
+  .card-style {
+    @apply rounded-lg border border-[var(--border-primary)] shadow-[var(--shadow-soft)] transition-all duration-200;
+    background: var(--card-bg);
+  }
+
+  .card-style:hover {
+    background: var(--card-hover);
+    border-color: var(--border-secondary);
+    box-shadow: var(--shadow-medium);
+  }
+
+  /* Completely strip retro neon borders or text glows to match client clean look */
+  .neon-border {
+    border: 1px solid var(--border-secondary) !important;
+    box-shadow: none !important;
+    transition: box-shadow 0.3s ease !important;
+  }
+
+  .neon-text-glow {
+    color: var(--neon-cyan) !important;
+    filter: none !important;
+    text-shadow: none !important;
+    transition: all 0.3s ease !important;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* =========================
+   MODERN ACCESSIBLE SCROLLBARS
+========================= */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-secondary);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* =========================
+   LOGO PROTECTION PRESETS
+========================= */
+
+.logo img,
+.site-logo,
+.brand-logo,
+img[alt="logo"],
+img[alt="Logo"] {
+  filter: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+  color-scheme: normal !important;
+}
+
+/* ==========================================================
+   AEROSPACE-GRADE SUBSTRING CLASS OVERRIDES
+   Intercepts compile-time Tailwind bracket classes to map
+   arbitrary neons to accessible runtime variables.
+============================================================ */
+
+/* Hex Red Accents Overrides (#ff2b5c) */
+[class*="text-[#ff2b5c]"] { color: var(--neon-red) !important; }
+[class*="border-[#ff2b5c]"] { border-color: var(--border-primary) !important; }
+[class*="bg-[#ff2b5c]"] { background-color: var(--neon-red) !important; }
+
+/* Sub-opacities of Red */
+[class*="bg-[#ff2b5c]/5"] { background-color: rgba(var(--neon-red-rgb), 0.05) !important; }
+[class*="bg-[#ff2b5c]/10"] { background-color: rgba(var(--neon-red-rgb), 0.10) !important; }
+[class*="bg-[#ff2b5c]/25"] { background-color: rgba(var(--neon-red-rgb), 0.18) !important; }
+
+[class*="border-[#ff2b5c]/5"] { border-color: rgba(var(--neon-red-rgb), 0.05) !important; }
+[class*="border-[#ff2b5c]/25"] { border-color: var(--border-primary) !important; }
+[class*="border-[#ff2b5c]/50"] { border-color: var(--border-secondary) !important; }
+[class*="border-[#ff2b5c]/60"] { border-color: var(--border-secondary) !important; }
+[class*="border-[#ff2b5c]/65"] { border-color: var(--border-secondary) !important; }
+
+[class*="text-[#ff2b5c]/50"] { color: var(--text-muted) !important; }
+[class*="text-[#ff2b5c]/60"] { color: var(--text-secondary) !important; }
+[class*="text-[#ff2b5c]/65"] { color: var(--text-secondary) !important; }
+[class*="text-[#ff2b5c]/80"] { color: var(--text-primary) !important; }
+
+/* Hex Cyan Accents Overrides (#00f2ff) */
+[class*="text-[#00f2ff]"] { color: var(--neon-cyan) !important; }
+[class*="border-[#00f2ff]"] { border-color: var(--border-primary) !important; }
+[class*="bg-[#00f2ff]"] { background-color: var(--neon-cyan) !important; }
+
+/* Sub-opacities of Cyan */
+[class*="bg-[#00f2ff]/5"] { background-color: rgba(var(--neon-cyan-rgb), 0.05) !important; }
+[class*="bg-[#00f2ff]/10"] { background-color: rgba(var(--neon-cyan-rgb), 0.10) !important; }
+[class*="bg-[#00f2ff]/25"] { background-color: rgba(var(--neon-cyan-rgb), 0.18) !important; }
+
+[class*="border-[#00f2ff]/25"] { border-color: var(--border-primary) !important; }
+[class*="border-[#00f2ff]/50"] { border-color: var(--border-secondary) !important; }
+[class*="border-[#00f2ff]/65"] { border-color: var(--border-secondary) !important; }
+
+[class*="text-[#00f2ff]/50"] { color: var(--text-muted) !important; }
+[class*="text-[#00f2ff]/60"] { color: var(--text-secondary) !important; }
+[class*="text-[#00f2ff]/65"] { color: var(--text-secondary) !important; }
+
+/* Hardcoded Pitch Black in Chat Module overrides (makes Chat adaptable to light background seamlessly) */
+[class*="bg-[#0a0000]"] {
+  background-color: var(--bg-secondary) !important;
+}
+
+/* Completely disable scanline background gradients, grainy noise, and glitch effects SAFELY without hiding markup layouts */
+[style*="repeating-linear-gradient"],
+[style*="repeating-linear-gradient"]::before,
+[style*="repeating-linear-gradient"]::after,
+[style*="linear-gradient(0deg,"],
+.scanline,
+.scanlines::before,
+.scanlines::after {
+  background-image: none !important;
+  background: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  animation: none !important;
+}
+
+/* Neutralize cybernetic glows / neon lighting shadows */
+[class*="shadow-neon-"],
+[class*="shadow-[0_0_"],
+[class*="drop-shadow-["],
+[class*="drop-shadow-neon-"] {
+  box-shadow: var(--shadow-soft) !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+/* Map pitch-black and hardcoded-dark backgrounds onto responsive theme variables */
+[class*="bg-[#020202]"],
+[class*="bg-[#050505]"],
+[class*="bg-[#080808]"],
+[class*="bg-[#0a0a0a]"],
+[class*="bg-[#121212]"],
+[class*="bg-[#010101]"],
+[class*="bg-zinc-900"],
+[class*="bg-zinc-950"],
+[class*="bg-black"],
+[class*="bg-black/65"] {
+  background-color: var(--bg-secondary) !important;
+}
+
+/* Main app background overrides - can be lighter for clean meta consistency */
+.bg-primary-force {
+  background-color: var(--bg-primary) !important;
+}
+
+/* Overwrite amber, cyberpunk or saturated orange warnings to utilize active Info/Accent blue theme color */
+[class*="from-zinc-950"],
+[class*="to-amber-950/65"],
+[class*="border-amber-500/65"],
+[class*="text-amber-500"],
+[class*="text-amber-400"] {
+  border-color: var(--border-primary) !important;
+  color: var(--text-accent) !important;
+}
+
+/* Neutralize cybernetic colored text overrides so they conform to proper text styling hierarchy */
+[class*="text-[#ffcaca]"] {
+  color: var(--text-secondary) !important;
+}
+[class*="text-[#ffcaca]/50"] {
+  color: var(--text-muted) !important;
+}
+[class*="text-[#ffcaca]/65"] {
+  color: var(--text-secondary) !important;
+}
+[class*="text-[#ffcaca]/80"] {
+  color: var(--text-primary) !important;
+}
+
+/* Force cohesive responsive borders on all cards and segments */
+[class*="border-white/5"],
+[class*="border-white/10"],
+[class*="border-white/20"],
+[class*="border-white/25"],
+[class*="border-[#ff2b5c]"],
+[class*="border-[#00f2ff]"],
+[class*="border-zinc-700"],
+[class*="border-zinc-800"] {
+  border-color: var(--border-primary) !important;
+}
+
+/* Force dark grey lists and cards styled as bg-zinc-950 in legacy system to inherit the theme secondary background */
+[class*="bg-zinc-950"] {
+  background-color: var(--bg-secondary) !important;
+}
+[class*="bg-black/65"] {
+  background-color: rgba(var(--bg-secondary), 0.65) !important;
+}
+[class*="bg-black"] {
+  background-color: var(--bg-primary) !important;
+}
+
+/* General interactive forms and items inputs mapping */
+input, textarea, select {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-primary) !important;
+  border-radius: 6px !important;
+  padding: 8px 12px !important;
+  transition: all 0.2s ease-in-out;
+}
+input::placeholder, textarea::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 0.85;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--neon-blue) !important;
+  box-shadow: 0 0 0 2px rgba(var(--neon-blue-rgb), 0.15) !important;
+  outline: none;
+}
+
+/* Custom Accessibility Outline for keyboard navigation */
+*:focus-visible {
+  outline: 2px solid var(--neon-blue) !important;
+  outline-offset: 2px;
+}
+
+/* ==========================================================
+   GLOBAL MERCHANDISE IMAGE PROTECTION & ANTI-COPY SYSTEM
+============================================================ */
+
+.protected-merch-container {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+}
+
+.protected-merch-container img,
+.protected-merch-container canvas {
+  pointer-events: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-touch-callout: none !important;
+  user-select: none !important;
+}
+
+@media print {
+  .protected-merch-container,
+  .protected-merch-image,
+  img,
+  canvas {
+    display: none !important;
+  }
+  body::before {
+    content: "🔒 PROTECTED CONTENT • GR STUDIOS AI MERCHANDISE IS PAID ASSET MATERIAL • PRINTING RESTRICTED";
+    display: block;
+    padding: 24px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #ff2b5c;
+    background: #000;
+    text-align: center;
+    border: 3px solid #ff2b5c;
+  }
+}
+
