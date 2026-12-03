@@ -1,3 +1,10 @@
+import {
+    doc as customerDoc,
+    runTransaction as customerTransaction,
+    onSnapshot as customerSnapshot,
+    serverTimestamp as customerServerTimestamp
+} from 'firebase/firestore';
+
 import React, {
     createContext,
     useContext,
@@ -6,8 +13,7 @@ import React, {
 } from 'react';
 
 import { User, onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../services/firebase';
-import { storeApi } from '../services/storeApi';
+import { auth, db } from '../services/firebase';
 
 interface AuthContextType {
     user: User | null;
@@ -29,40 +35,20 @@ export const AuthProvider: React.FC<{
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        let timer: ReturnType<typeof setTimeout> | null = null;
-        let generation = 0;
         let disposed = false;
-        let refreshCurrentProfile: (() => Promise<void>) | null = null;
-        let refreshing = false;
+        let generation = 0;
+        let stopProfile: (() => void) | undefined;
 
-        // GR_PROFILE_REFRESH_EVENT
-        const handleProfileUpdated = () => {
-            if (refreshCurrentProfile) {
-                void refreshCurrentProfile();
-            }
-        };
-
-        window.addEventListener(
-            'gr-store-profile-updated',
-            handleProfileUpdated
-        );
-
-        const stopPolling = () => {
-            if (timer !== null) {
-                clearTimeout(timer);
-                timer = null;
-            }
-        };
-
-        const unsubscribeAuth = onAuthStateChanged(
+        const stopAuth = onAuthStateChanged(
             auth,
             async (currentUser) => {
                 const session = ++generation;
 
-                refreshCurrentProfile = null;
-                refreshing = false;
+                stopProfile?.();
+                stopProfile = undefined;
 
-                stopPolling();
+                if (disposed) return;
+
                 setUser(currentUser);
                 setProfile(null);
                 setLoading(Boolean(currentUser));
@@ -71,74 +57,127 @@ export const AuthProvider: React.FC<{
 
                 const active = () =>
                     !disposed &&
-                    session === generation &&
+                    generation === session &&
                     auth.currentUser?.uid === currentUser.uid;
 
-                const refreshProfile = async () => {
-                    if (!active() || refreshing) return;
-
-                    stopPolling();
-                    refreshing = true;
-
-                    try {
-                        const data = await storeApi<any>(
-                            '/account/profile'
-                        );
-
-                        if (active()) {
-                            setProfile(data);
-                        }
-                    } catch (error) {
-                        if (active()) {
-                            console.error('Profile sync error:', error);
-                        }
-                    } finally {
-                        if (active()) {
-                            refreshing = false;
-                            setLoading(false);
-
-                            timer = setTimeout(
-                                refreshProfile,
-                                30000
-                            );
-                        }
-                    }
-                };
+                const reference = customerDoc(
+                    db,
+                    'users',
+                    currentUser.uid
+                );
 
                 try {
-                    refreshCurrentProfile = refreshProfile;
+                    await customerTransaction(
+                        db,
+                        async (transaction) => {
+                            if (!active()) {
+                                throw new Error('Session changed.');
+                            }
 
-                    await storeApi('/account/profile', {
-                        method: 'POST'
-                    });
+                            const existing =
+                                await transaction.get(reference);
 
-                    if (active()) {
-                        await refreshProfile();
-                    }
+                            if (!active()) {
+                                throw new Error('Session changed.');
+                            }
+
+                            if (existing.exists()) return;
+
+                            const initial: Record<string, any> = {
+                                uid: currentUser.uid,
+                                displayName: (
+                                    currentUser.displayName ||
+                                    'Unnamed Customer'
+                                ).slice(0, 99),
+                                photoURL:
+                                    currentUser.photoURL || '',
+                                createdAt:
+                                    customerServerTimestamp(),
+                                updatedAt:
+                                    customerServerTimestamp()
+                            };
+
+                            if (currentUser.email) {
+                                initial.email = currentUser.email;
+                            }
+
+                            transaction.set(reference, initial);
+                        }
+                    );
+
+                    if (!active()) return;
+
+                    stopProfile = customerSnapshot(
+                        reference,
+                        (snapshot) => {
+                            if (!active()) return;
+
+                            if (!snapshot.exists()) {
+                                setProfile(null);
+                                setLoading(false);
+                                return;
+                            }
+
+                            const data = snapshot.data();
+
+                            setProfile({
+                                uid: currentUser.uid,
+                                displayName: data.displayName,
+                                email: data.email,
+                                handle: data.handle,
+                                photoURL: data.photoURL,
+                                bannerURL: data.bannerURL,
+                                bio: data.bio,
+                                sector: data.sector,
+                                wishlist: data.wishlist ?? [],
+                                shippingAddresses:
+                                    data.shippingAddresses ?? [],
+                                shippingRevision:
+                                    data.shippingRevision ?? 0,
+                                shippingSyncStatus:
+                                    data.shippingSyncStatus,
+                                isAdmin: data.isAdmin === true,
+                                isStaff: data.isStaff === true,
+                                isVIP: data.isVIP === true,
+                                isVerified: data.isVerified === true,
+                                stripeCustomerId:
+                                    data.stripeCustomerId,
+                                createdAt: data.createdAt,
+                                updatedAt: data.updatedAt
+                            });
+
+                            setLoading(false);
+                        },
+                        (error) => {
+                            if (!active()) return;
+
+                            console.error(
+                                'Store profile subscription failed:',
+                                error.code
+                            );
+
+                            setProfile(null);
+                            setLoading(false);
+                        }
+                    );
                 } catch (error) {
-                    if (active()) {
-                        console.error(
-                            'Profile initialization error:',
-                            error
-                        );
+                    if (!active()) return;
 
-                        setLoading(false);
-                    }
+                    console.error(
+                        'Store profile initialization failed.'
+                    );
+
+                    setProfile(null);
+                    setLoading(false);
                 }
             }
         );
 
         return () => {
             disposed = true;
-            refreshCurrentProfile = null;
-
-            window.removeEventListener(
-                'gr-store-profile-updated',
-                handleProfileUpdated
-            );
             generation++;
-            stopPolling();
-            unsubscribeAuth();
+            stopProfile?.();
+            stopAuth();
         };
     }, []);
 

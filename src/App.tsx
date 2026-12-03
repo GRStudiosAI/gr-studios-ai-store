@@ -18,7 +18,7 @@ import {
   Activity,
   Box,
   Star,
-  Gift,
+
   Crown
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -34,13 +34,13 @@ import { useCart } from "./components/CartContext";
 
 const categories = [
   { id: 'All', label: 'All', icon: Search },
-  { id: 'Subscriptions', label: 'Plans', icon: Crown },
+
   { id: 'VIP', label: 'Movies', icon: Crown },
   { id: 'Music', label: 'Music', icon: Disc },
   { id: 'Merch', label: 'Merch', icon: Zap },
   { id: 'Digital', label: 'Pictures', icon: Activity },
   { id: 'Storage', label: 'Storage', icon: Box },
-  { id: 'Donations', label: 'Donations', icon: Gift },
+
 ];
 
 export default function App() {
@@ -135,7 +135,7 @@ export default function App() {
           >
             {theme === "light" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          
+
           {user ? (
             <ProfileDropdown
               user={user}

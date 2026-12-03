@@ -1,0 +1,522 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // GR_STORE_WEBAUTHN_COLLECTION_SECURITY
+
+    match /store_webauthn_challenges/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /store_webauthn_credentials/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /store_webauthn_rate_limits/{document=**} {
+      allow read, write: if false;
+    }
+
+    // GR_STORE_ENTITLEMENT_LEDGER_SECURITY
+    match /store_entitlements/{entitlementId} {
+      allow read, write: if false;
+    }
+
+
+    // GR_STORE_PAYMENT_EVENT_SECURITY
+    match /store_payment_events/{eventId} {
+      allow read, write: if false;
+    }
+
+
+    // GR_STORE_CHECKOUT_INTENT_SECURITY
+    match /store_checkout_intents/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // Public Store catalog.
+    function validPublicProduct(data) {
+      return data.keys().hasOnly([
+        'name',
+        'description',
+        'price',
+        'currency',
+        'category',
+        'imageUrl',
+        'imageObjectKey',
+        'imageVariantUrls',
+        'imageVariantObjectKeys',
+        'stock',
+        'authorId',
+        'externalUrl',
+        'storageCapacityGB',
+        'stripeProductId',
+        'stripePriceId',
+        'hasDownload',
+        'createdAt',
+        'updatedAt'
+      ])
+      && (
+        !data.keys().hasAny(['hasDownload'])
+        || data.hasDownload is bool
+      );
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+
+      allow create, update: if isAdmin()
+        && validPublicProduct(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // Private product information.
+    // Access is restricted to authorized serverless functions.
+    match /store_private_products/{productId} {
+      allow read, write: if false;
+    }
+
+    match /subscriptionPlans/{planId} {
+      allow read, list, get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (request.auth.token.get('email', '') == 'batmanbeyond349@gmail.com' && request.auth.uid == 'To3u7iFmjIQ0adPbSrOqHGLDcor1');
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.displayName is string && data.displayName.size() < 100 &&
+             (!('handle' in data) || (data.handle is string && data.handle.size() < 100)) &&
+             (!('level' in data) || data.level is number) &&
+             (!('points' in data) || data.points is number) &&
+             (!('streamerStatus' in data) || data.streamerStatus in ['none', 'applied', 'approved', 'pending_review']) &&
+             (!('isVerified' in data) || data.isVerified is bool) &&
+             (!('isAdmin' in data) || data.isAdmin is bool) &&
+             (!('isStaff' in data) || data.isStaff is bool) &&
+             (!('isVIP' in data) || data.isVIP is bool);
+    }
+
+    function isValidStreamerApplication(data) {
+      return data.keys().hasAll(['userId', 'userName', 'reason', 'status', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.reason is string && data.reason.size() < 2000 &&
+             data.status == 'pending';
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['authorId', 'content', 'likes']) &&
+             data.authorId == request.auth.uid &&
+             (!('authorName' in data) || (data.authorName is string && data.authorName.size() < 100)) &&
+             (!('authorHandle' in data) || (data.authorHandle is string && data.authorHandle.size() < 100)) &&
+             (!('authorAvatar' in data) || (data.authorAvatar is string || data.authorAvatar == null)) &&
+             (!('authorIsVerified' in data) || data.authorIsVerified is bool) &&
+             data.content is string && data.content.size() < 2000 &&
+             (!('isGlobal' in data) || data.isGlobal is bool) &&
+             (!('imageUrl' in data) || data.imageUrl is string) &&
+             (!('mediaUrl' in data) || data.mediaUrl is string) &&
+             (!('mediaType' in data) || data.mediaType in ['image', 'audio', 'video']) &&
+             (!('mediaAspectRatio' in data) || data.mediaAspectRatio is number) &&
+             (!('albumId' in data) || data.albumId is string) &&
+             (!('targetUserId' in data) || isValidId(data.targetUserId)) &&
+             (!('clanId' in data) || isValidId(data.clanId)) &&
+             (!('songTitle' in data) || data.songTitle is string) &&
+             (!('trackNumber' in data) || data.trackNumber is number) &&
+             (!('isMovie' in data) || data.isMovie is bool) &&
+             (!('isMusicVideo' in data) || data.isMusicVideo is bool) &&
+             (!('videoCategory' in data) || data.videoCategory in ['movie', 'tv_show', 'anime', 'cartoon', 'other']) &&
+             (!('likedBy' in data) || data.likedBy is list) &&
+             (!('allowComments' in data) || data.allowComments is bool) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'text']) &&
+             data.senderId == request.auth.uid &&
+             data.text is string && data.text.size() < 1000;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'type', 'read']) &&
+             data.title is string && data.title.size() < 200 &&
+             data.message is string && data.message.size() < 1000 &&
+             data.type in ['alert', 'system', 'social'] &&
+             data.read is bool &&
+             (!('senderId' in data) || data.senderId is string);
+    }
+
+    function isValidStream(data) {
+      return data.keys().hasAll(['broadcasterId', 'streamId', 'isActive']) &&
+             data.broadcasterId == request.auth.uid &&
+             data.isActive is bool;
+    }
+
+    function isValidFollow(data) {
+      return data.keys().hasAll(['followerId', 'targetId']) &&
+             data.followerId == request.auth.uid &&
+             isValidId(data.targetId);
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll(['senderId', 'receiverId', 'status']) &&
+             data.senderId == request.auth.uid &&
+             data.status == 'pending' &&
+             isValidId(data.receiverId);
+    }
+
+    function isValidFriend(data) {
+      return data.keys().hasAll(['users']) &&
+             data.users is list &&
+             data.users.size() == 2 &&
+             request.auth.uid in data.users;
+    }
+
+    function isValidDirectMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'receiverId', 'text', 'participants']) &&
+             data.senderId == request.auth.uid &&
+             data.participants is list &&
+             data.participants.size() == 2 &&
+             request.auth.uid in data.participants &&
+             data.text is string && data.text.size() < 2000;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['participants', 'updatedAt']) &&
+             data.participants is list &&
+             data.participants.size() == 2 &&
+             request.auth.uid in data.participants;
+    }
+
+    function isValidAlbum(data) {
+      return data.keys().hasAll(['title', 'authorId', 'coverUrl']) &&
+             data.authorId == request.auth.uid &&
+             data.title is string && data.title.size() < 200 &&
+             (!('authorName' in data) || data.authorName is string) &&
+             (!('isGlobal' in data) || data.isGlobal is bool) &&
+             data.coverUrl is string &&
+             (!('songIds' in data) || data.songIds is list) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidReport(data) {
+      return data.reporterId == request.auth.uid &&
+             data.targetId is string &&
+             data.targetType in ['user', 'post', 'comment', 'clan'] &&
+             data.reason is string &&
+             data.reason.size() < 500 &&
+             (!('description' in data) || (data.description is string && data.description.size() < 2000)) &&
+             (!('targetName' in data) || (data.targetName is string && data.targetName.size() < 500)) &&
+             (!('status' in data) || data.status == 'pending') &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidBugReport(data) {
+      return data.keys().hasAll(['reporterId', 'title', 'description', 'createdAt']) &&
+             data.reporterId == request.auth.uid &&
+             data.title is string && data.title.size() < 200 &&
+             data.description is string && data.description.size() < 2000 &&
+             (!('status' in data) || data.status == 'open');
+    }
+
+    function isValidBlock(data) {
+      return data.keys().hasAll(['blockerId', 'blockedId', 'createdAt']) &&
+             data.blockerId == request.auth.uid &&
+             isValidId(data.blockedId);
+    }
+
+    function isValidClan(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'createdAt']) &&
+             data.name is string && data.name.size() < 100 &&
+             data.ownerId == request.auth.uid &&
+             (!('description' in data) || (data.description is string && data.description.size() < 1000)) &&
+             (!('about' in data) || (data.about is string && data.about.size() < 5000)) &&
+             (!('rules' in data) || (data.rules is string && data.rules.size() < 5000)) &&
+             (!('photoURL' in data) || data.photoURL is string) &&
+             (!('bannerURL' in data) || data.bannerURL is string) &&
+             (!('isPrivate' in data) || data.isPrivate is bool) &&
+             (!('memberCount' in data) || data.memberCount is number);
+    }
+
+    function isValidClanMember(data) {
+      return data.keys().hasAll(['clanId', 'userId', 'role', 'joinedAt']) &&
+             isValidId(data.clanId) &&
+             data.userId == request.auth.uid &&
+             data.role in ['member', 'officer', 'owner'];
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'price', 'category', 'createdAt']) &&
+             data.name is string && data.name.size() < 200 &&
+             data.price is number && data.price >= 0 &&
+             data.category in ['Music', 'Merch', 'Digital', 'VIP', 'Storage'] &&
+             (!('description' in data) || (data.description is string && data.description.size() < 2000)) &&
+             (!('imageUrl' in data) || data.imageUrl is string) &&
+             (!('stock' in data) || data.stock is number) &&
+             (!('authorId' in data) || data.authorId is string) &&
+             (!('externalUrl' in data) || data.externalUrl is string);
+    }
+
+    function isValidSubscriptionPlan(data) {
+      return data.keys().hasAll(['name', 'price', 'interval']) &&
+             data.name is string && data.name.size() < 200 &&
+             data.price is number && data.price >= 0 &&
+             data.interval in ['month', 'year'] &&
+             (!('description' in data) || (data.description is string && data.description.size() < 2000)) &&
+             (!('imageUrl' in data) || data.imageUrl is string) &&
+             (!('isVIP' in data) || data.isVIP is bool) &&
+             (!('stripeProductId' in data) || data.stripeProductId is string) &&
+             (!('stripePriceId' in data) || data.stripePriceId is string);
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['postId', 'authorId', 'content']) &&
+             data.postId is string &&
+             data.authorId == request.auth.uid &&
+             data.content is string && data.content.size() < 1000 &&
+             (!('authorName' in data) || (data.authorName is string && data.authorName.size() < 100)) &&
+             (!('authorHandle' in data) || (data.authorHandle is string && data.authorHandle.size() < 100)) &&
+             (!('authorAvatar' in data) || (data.authorAvatar is string || data.authorAvatar == null)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    match /webauthn_challenges/{userId} {
+      allow read, write: if false;
+    }
+
+    // GR_STORE_PROFILE_VALIDATION
+    function isValidStoreProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName']) &&
+        data.uid is string &&
+        data.displayName is string &&
+        data.displayName.size() < 100 &&
+        (!('handle' in data) ||
+          (data.handle is string && data.handle.size() < 100)) &&
+        (!('photoURL' in data) || data.photoURL == null ||
+          data.photoURL is string) &&
+        (!('bannerURL' in data) || data.bannerURL == null ||
+          data.bannerURL is string) &&
+        (!('bio' in data) ||
+          (data.bio is string && data.bio.size() <= 2000)) &&
+        (!('sector' in data) || data.sector is string) &&
+        (!('wishlist' in data) || data.wishlist is list) &&
+        (!('shippingAddresses' in data) ||
+          data.shippingAddresses is list) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function validCustomerProfileFields(data) {
+      return
+        (!('displayName' in data) ||
+          (data.displayName is string &&
+           data.displayName.size() < 100)) &&
+        (!('handle' in data) ||
+          (data.handle is string &&
+           data.handle.size() <= 80)) &&
+        (!('bio' in data) ||
+          (data.bio is string &&
+           data.bio.size() <= 2000)) &&
+        (!('photoURL' in data) ||
+          (data.photoURL is string &&
+           data.photoURL.size() <= 2048 &&
+           (data.photoURL == '' ||
+            data.photoURL.matches('https://.+')))) &&
+        (!('bannerURL' in data) ||
+          (data.bannerURL is string &&
+           data.bannerURL.size() <= 2048 &&
+           (data.bannerURL == '' ||
+            data.bannerURL.matches('https://.+')))) &&
+        (!('wishlist' in data) ||
+          (data.wishlist is list &&
+           data.wishlist.size() <= 500));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+        isValidStoreProfile(request.resource.data) &&
+        validCustomerProfileFields(request.resource.data) &&
+        request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL',
+          'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        (!('email' in request.resource.data) ||
+          (request.resource.data.email is string &&
+           request.resource.data.email ==
+             request.auth.token.get('email', '')));
+
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        isValidStoreProfile(request.resource.data) &&
+        validCustomerProfileFields(request.resource.data) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'displayName', 'handle', 'photoURL',
+            'bannerURL', 'bio', 'wishlist', 'updatedAt'
+          ])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /system/{documentId} {
+      allow get: if documentId == 'connection_test';
+      allow read, write: if isAdmin();
+    }
+
+    match /posts/{postId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /comments/{commentId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /messages/{messageId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid &&
+                   request.resource.data.read is bool &&
+                   request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create: if isAdmin() && isValidNotification(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /follows/{followId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /friendRequests/{requestId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /friends/{friendId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /streams/{streamId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /directMessages/{msgId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /conversations/{convId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /albums/{albumId} {
+      allow read, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidAlbum(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.authorId == request.auth.uid && (
+        isValidAlbum(request.resource.data) && (
+          request.resource.data.authorId == resource.data.authorId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'coverUrl', 'isGlobal', 'songIds', 'updatedAt'])
+        )
+      );
+    }
+
+    match /reports/{reportId} {
+      allow create: if isSignedIn() && isValidReport(request.resource.data);
+      allow read: if isSignedIn() && (resource.data.reporterId == request.auth.uid || isAdmin());
+    }
+
+    match /bugReports/{reportId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'reporterId', 'title', 'description', 'createdAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'reporterId', 'title', 'description', 'createdAt'
+        ]) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 250 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 5000 &&
+        request.resource.data.createdAt == request.time;
+
+      allow read: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         isAdmin());
+
+      allow update, delete: if false;
+    }
+
+    match /blocks/{blockId} {
+      allow read, list: if isOwner(resource.data.blockerId);
+      allow create: if isSignedIn() && isValidBlock(request.resource.data);
+      allow delete: if isOwner(resource.data.blockerId);
+    }
+
+    match /streamerApplications/{appId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidStreamerApplication(request.resource.data);
+      allow update: if isAdmin();
+    }
+
+    match /clans/{clanId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /clanMembers/{memberId} {
+      // GR_STORE_LEGACY_COLLECTION_ISOLATION
+      allow read, write: if false;
+    }
+
+    match /purchases/{purchaseId} {
+      allow read, write: if false;
+    }
+  }
+}

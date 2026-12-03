@@ -1,7 +1,39 @@
-import { storeApi, publicStoreApi } from './storeApi';
-import { GR_API_BASE } from '../config/api';
+import {
+    collection as catalogCollection,
+    doc as catalogDoc,
+    getDoc as catalogGetDoc,
+    onSnapshot as catalogSnapshot
+} from 'firebase/firestore';
 
-import { auth } from './firebase';
+import { serverlessStoreApi } from './serverlessApi';
+import {
+    collection as bugReportCollection,
+    addDoc as bugReportAddDoc,
+    serverTimestamp as bugReportTimestamp
+} from 'firebase/firestore';
+
+import {
+    doc as profileDoc,
+    updateDoc as profileUpdateDoc,
+    serverTimestamp as profileServerTimestamp
+} from 'firebase/firestore';
+
+import {
+    collection as notificationCollection,
+    query as notificationQuery,
+    where as notificationWhere,
+    orderBy as notificationOrderBy,
+    limit as notificationLimit,
+    onSnapshot as notificationSnapshot,
+    doc as notificationDoc,
+    updateDoc as notificationUpdate,
+    deleteDoc as notificationDelete
+} from 'firebase/firestore';
+
+
+
+
+import { auth, db } from './firebase';
 
 
 
@@ -113,6 +145,8 @@ export interface UserProfile {
   isStaff?: boolean;
   isVIP?: boolean;
   shippingAddresses?: any[];
+  shippingRevision?: number;
+  shippingSyncStatus?: 'pending' | 'failed' | 'synced' | 'not_required';
   wishlist?: string[];
   stripeCustomerId?: string;
   updatedAt?: any;
@@ -206,14 +240,13 @@ export interface Product {
   imageObjectKey?: string;
   imageVariantUrls?: string[];
   imageVariantObjectKeys?: string[];
-  downloadObjectKey?: string;
   stock?: number;
   authorId?: string;
   externalUrl?: string;
-  zipUrl?: string;
   storageCapacityGB?: number;
   stripeProductId?: string;
   stripePriceId?: string;
+  hasDownload?: boolean;
   createdAt: any;
 }
 
@@ -255,27 +288,7 @@ const cleanData = (data: any) => {
   return clean;
 };
 
-const notifyStoreUsers = async (
-    kind: 'product' | 'plan',
-    id: string
-): Promise<void> => {
-    const result = await storeApi<{
-        success: boolean;
-        processed: number;
-    }>('/admin/notifications/catalog-release', {
-        method: 'POST',
-        body: JSON.stringify({
-            kind,
-            id
-        })
-    });
 
-    if (!result.success) {
-        throw new Error(
-            'Catalog release notification failed'
-        );
-    }
-};
 
 // Album Services
 
@@ -317,166 +330,214 @@ function normalizeNotificationDate(value: any): any {
 export const subscribeToNotifications = (
     userId: string,
     callback: (notifications: Notification[]) => void
-) => {
-    let stopped = false;
-    let refreshing = false;
-    let pending = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+): (() => void) => {
+    if (!auth.currentUser || auth.currentUser.uid !== userId) {
+        callback([]);
+        return () => {};
+    }
 
-    const active = () =>
-        !stopped && auth.currentUser?.uid === userId;
+    let active = true;
 
-    const refresh = async () => {
-        if (!active()) return;
-
-        if (refreshing) {
-            pending = true;
-            return;
-        }
-
-        if (timer !== null) {
-            clearTimeout(timer);
-            timer = null;
-        }
-
-        refreshing = true;
-
-        try {
-            const notifications = await storeApi<Notification[]>(
-                '/account/notifications'
-            );
-
-            if (active()) {
-                callback(
-                    notifications.map(notification => ({
-                        ...notification,
-                        createdAt: normalizeNotificationDate(
-                            notification.createdAt
-                        )
-                    }))
-                );
-            }
-        } catch (error) {
-            if (active()) {
-                console.error(
-                    'Notification synchronization failed:',
-                    error
-                );
-            }
-        } finally {
-            refreshing = false;
-
-            if (active()) {
-                const delay = pending ? 0 : 30000;
-                pending = false;
-                timer = setTimeout(refresh, delay);
-            }
-        }
-    };
-
-    const handleUpdate = () => {
-        void refresh();
-    };
-
-    window.addEventListener(
-        'gr-store-notifications-updated',
-        handleUpdate
+    const notificationsQuery = notificationQuery(
+        notificationCollection(db, 'notifications'),
+        notificationWhere('userId', '==', userId),
+        notificationOrderBy('createdAt', 'desc'),
+        notificationLimit(100)
     );
 
-    void refresh();
+    const unsubscribe = notificationSnapshot(
+        notificationsQuery,
+        (snapshot) => {
+            if (!active || auth.currentUser?.uid !== userId) {
+                return;
+            }
+
+            const notifications = snapshot.docs.map((item) => {
+                const data = item.data();
+
+                return {
+                    id: item.id,
+                    userId: data.userId,
+                    title: data.title,
+                    message: data.message,
+                    type: data.type,
+                    read: data.read === true,
+                    senderId: data.senderId,
+                    requestId: data.requestId,
+                    createdAt: data.createdAt
+                } as Notification;
+            });
+
+            callback(notifications);
+        },
+        (error) => {
+            if (active && auth.currentUser?.uid === userId) {
+                console.error(
+                    'Store notification subscription failed:',
+                    error.code
+                );
+                callback([]);
+            }
+        }
+    );
 
     return () => {
-        stopped = true;
-
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-
-        window.removeEventListener(
-            'gr-store-notifications-updated',
-            handleUpdate
-        );
+        active = false;
+        unsubscribe();
     };
 };
 
 export const markNotificationAsRead = async (
     notificationId: string
-) => {
-    await storeApi(
-        `/account/notifications/${encodeURIComponent(notificationId)}/read`,
-        { method: 'PATCH' }
+): Promise<void> => {
+    if (!auth.currentUser) {
+        throw new Error('Authentication required.');
+    }
+
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(notificationId)) {
+        throw new Error('Invalid notification identifier.');
+    }
+
+    await notificationUpdate(
+        notificationDoc(db, 'notifications', notificationId),
+        { read: true }
     );
 
     window.dispatchEvent(
-        new CustomEvent('gr-store-notifications-updated')
+        new Event('gr-store-notifications-updated')
     );
 };
 
 export const deleteNotification = async (
     notificationId: string
-) => {
-    await storeApi(
-        `/account/notifications/${encodeURIComponent(notificationId)}`,
-        { method: 'DELETE' }
+): Promise<void> => {
+    if (!auth.currentUser) {
+        throw new Error('Authentication required.');
+    }
+
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(notificationId)) {
+        throw new Error('Invalid notification identifier.');
+    }
+
+    await notificationDelete(
+        notificationDoc(db, 'notifications', notificationId)
     );
 
     window.dispatchEvent(
-        new CustomEvent('gr-store-notifications-updated')
+        new Event('gr-store-notifications-updated')
     );
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // User Profile Services
 
 
 export const updateProfile = async (
-    uid: string,
+    userId: string,
     updates: Partial<UserProfile>
-) => {
-    if (auth.currentUser?.uid !== uid) {
-        throw new Error('Profile ownership mismatch');
+): Promise<void> => {
+    if (!auth.currentUser || auth.currentUser.uid !== userId) {
+        throw new Error('Unauthorized profile update.');
     }
 
-    await storeApi('/account/profile', {
-        method: 'PATCH',
-        body: JSON.stringify(cleanData(updates))
-    });
+    const allowed = new Set([
+        'displayName',
+        'handle',
+        'photoURL',
+        'bannerURL',
+        'bio',
+        'wishlist'
+    ]);
+
+    const cleaned = cleanData(updates);
+
+    const payload: Record<string, any> = {};
+
+    for (const [key, value] of Object.entries(cleaned)) {
+        if (!allowed.has(key)) {
+            throw new Error('Protected profile field: ' + key);
+        }
+
+        if (key === 'displayName') {
+            if (
+                typeof value !== 'string' ||
+                value.length >= 100
+            ) {
+                throw new Error('Invalid display name.');
+            }
+        }
+
+        if (key === 'handle') {
+            if (
+                typeof value !== 'string' ||
+                value.length > 80
+            ) {
+                throw new Error('Invalid account handle.');
+            }
+        }
+
+        if (key === 'bio') {
+            if (
+                typeof value !== 'string' ||
+                value.length > 2000
+            ) {
+                throw new Error('Invalid profile biography.');
+            }
+        }
+
+        if (key === 'photoURL' || key === 'bannerURL') {
+            if (
+                typeof value !== 'string' ||
+                value.length > 2048
+            ) {
+                throw new Error('Invalid profile image URL.');
+            }
+
+            if (value !== '') {
+                const parsed = new URL(value);
+
+                if (parsed.protocol !== 'https:') {
+                    throw new Error('HTTPS image URL required.');
+                }
+            }
+        }
+
+        if (key === 'wishlist') {
+            if (
+                !Array.isArray(value) ||
+                value.length > 500 ||
+                !value.every(
+                    item =>
+                        typeof item === 'string' &&
+                        /^[A-Za-z0-9_-]{1,150}$/.test(item)
+                )
+            ) {
+                throw new Error('Invalid wishlist.');
+            }
+
+            payload[key] = [...new Set(value)];
+            continue;
+        }
+
+        payload[key] = value;
+    }
+
+    if (Object.keys(payload).length === 0) {
+        throw new Error('No profile updates supplied.');
+    }
+
+    if (auth.currentUser?.uid !== userId) {
+        throw new Error('Customer session changed.');
+    }
+
+    payload.updatedAt = profileServerTimestamp();
+
+    await profileUpdateDoc(
+        profileDoc(db, 'users', userId),
+        payload
+    );
 
     window.dispatchEvent(
-        new CustomEvent('gr-store-profile-updated')
+        new Event('gr-store-profile-updated')
     );
 };
 
@@ -504,14 +565,76 @@ export const updateProfile = async (
 // Reporting & Safety Services
 
 
+async function submitDirectBugReport(
+    path: string,
+    options: { method?: string; body?: any }
+): Promise<any> {
+    const customer = auth.currentUser;
+
+    if (!customer) {
+        throw new Error('Authentication required.');
+    }
+
+    if (options.method !== 'POST') {
+        throw new Error('Invalid bug report operation.');
+    }
+
+    const report = typeof options.body === 'string'
+        ? JSON.parse(options.body)
+        : options.body;
+
+    if (!report || typeof report !== 'object') {
+        throw new Error('Invalid bug report.');
+    }
+
+    if (
+        report.reporterId !== undefined &&
+        report.reporterId !== customer.uid
+    ) {
+        throw new Error('Unauthorized reporter identity.');
+    }
+
+    const title = typeof report.title === 'string'
+        ? report.title.trim()
+        : '';
+
+    const description =
+        typeof report.description === 'string'
+            ? report.description.trim()
+            : '';
+
+    if (!title || title.length > 250) {
+        throw new Error('Invalid bug report title.');
+    }
+
+    if (!description || description.length > 5000) {
+        throw new Error('Invalid bug report description.');
+    }
+
+    if (auth.currentUser?.uid !== customer.uid) {
+        throw new Error('Customer session changed.');
+    }
+
+    const reference = await bugReportAddDoc(
+        bugReportCollection(db, 'bugReports'),
+        {
+            reporterId: customer.uid,
+            title,
+            description,
+            createdAt: bugReportTimestamp()
+        }
+    );
+
+    return {
+        success: true,
+        id: reference.id
+    };
+}
+
 export const submitBugReport = async (
     report: Omit<BugReport, 'id' | 'createdAt' | 'status'>
 ) => {
-    const result = await storeApi<{
-        success: boolean;
-        reportId: string;
-        status: 'open';
-    }>('/account/bug-reports', {
+    const result = await submitDirectBugReport('/account/bug-reports', {
         method: 'POST',
         body: JSON.stringify({
             reporterId: report.reporterId,
@@ -566,435 +689,262 @@ export const submitBugReport = async (
 
 
 // Store Services
-export const createProduct = async (
-    product: Omit<Product, 'id' | 'createdAt'>
-) => {
-    const cleanedProduct = cleanData(product);
 
-    const result = await storeApi<{
-        success: boolean;
-        id: string;
-    }>('/admin/products', {
-        method: 'POST',
-        body: JSON.stringify(cleanedProduct)
-    });
 
-    if (!result.success || !result.id) {
-        throw new Error('Product creation failed');
-    }
 
-    window.dispatchEvent(
-        new Event('gr-store-products-updated')
-    );
 
-    void notifyStoreUsers('product', result.id).catch(error => {
-        console.error(
-            'Failed to broadcast new product notification:',
-            error
-        );
-    });
 
-    return { id: result.id };
-};
-
-export const updateProduct = async (
-    productId: string,
-    updates: Partial<Product>
-) => {
-    const result = await storeApi<{ success: boolean }>(
-        `/admin/products/${encodeURIComponent(productId)}`,
-        {
-            method: 'PATCH',
-            body: JSON.stringify(cleanData(updates))
-        }
-    );
-
-    if (!result.success) {
-        throw new Error('Product update failed');
-    }
-
-    window.dispatchEvent(
-        new Event('gr-store-products-updated')
-    );
-};
-
-export const deleteProduct = async (
-    productId: string
-) => {
-    const result = await storeApi<{ success: boolean }>(
-        `/admin/products/${encodeURIComponent(productId)}`,
-        {
-            method: 'DELETE'
-        }
-    );
-
-    if (!result.success) {
-        throw new Error('Product deletion failed');
-    }
-
-    window.dispatchEvent(
-        new Event('gr-store-products-updated')
-    );
-};
 
 
 // GR_STORE_PRODUCT_READ_CLIENT
+
+
+function catalogDateMillis(value: any): number {
+    const normalized = normalizeNotificationDate(value);
+
+    if (typeof normalized?.toMillis === 'function') {
+        const result = normalized.toMillis();
+        return Number.isFinite(result) ? result : 0;
+    }
+
+    return 0;
+}
+
+function compareCatalogDates(
+    a: { createdAt: any; id?: string },
+    b: { createdAt: any; id?: string }
+): number {
+    return (
+        catalogDateMillis(b.createdAt) -
+        catalogDateMillis(a.createdAt)
+    ) || (a.id || '').localeCompare(b.id || '');
+}
+
+function normalizeCatalogProduct(
+    id: string,
+    data: Record<string, any>
+): Product {
+    const fields = [
+        'name',
+        'description',
+        'price',
+        'currency',
+        'category',
+        'imageUrl',
+        'imageObjectKey',
+        'imageVariantUrls',
+        'imageVariantObjectKeys',
+        'stock',
+        'authorId',
+        'externalUrl',
+        'storageCapacityGB',
+        'stripeProductId',
+        'stripePriceId'
+    ] as const;
+
+    const product: Record<string, any> = { id };
+
+    for (const field of fields) {
+        if (data[field] !== undefined) {
+            product[field] = data[field];
+        }
+    }
+
+    product.hasDownload = data.hasDownload === true;
+
+    product.createdAt = normalizeNotificationDate(
+        data.createdAt
+    );
+
+    return product as Product;
+}
+
+function normalizeCatalogPlan(
+    id: string,
+    data: Record<string, any>
+): SubscriptionPlan {
+    const fields = [
+        'name',
+        'description',
+        'price',
+        'interval',
+        'type',
+        'imageUrl',
+        'isVIP',
+        'stripeProductId',
+        'stripePriceId'
+    ] as const;
+
+    const plan: Record<string, any> = { id };
+
+    for (const field of fields) {
+        if (data[field] !== undefined) {
+            plan[field] = data[field];
+        }
+    }
+
+    plan.createdAt = normalizeNotificationDate(
+        data.createdAt
+    );
+
+    if (data.updatedAt !== undefined) {
+        plan.updatedAt = normalizeNotificationDate(
+            data.updatedAt
+        );
+    }
+
+    return plan as SubscriptionPlan;
+}
 
 export const subscribeToProducts = (
     callback: (products: Product[]) => void
 ) => {
     let stopped = false;
-    let refreshing = false;
-    let pending = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const refresh = async () => {
-        if (stopped) return;
+    const unsubscribe = catalogSnapshot(
+        catalogCollection(db, 'products'),
+        snapshot => {
+            if (stopped) return;
 
-        if (refreshing) {
-            pending = true;
-            return;
-        }
-
-        if (timer !== null) {
-            clearTimeout(timer);
-            timer = null;
-        }
-
-        refreshing = true;
-
-        try {
-            const products = await publicStoreApi<Product[]>(
-                '/catalog/products'
+            const products = snapshot.docs.map(document =>
+                normalizeCatalogProduct(
+                    document.id,
+                    document.data()
+                )
             );
 
-            if (!stopped) {
-                callback(
-                    products.map(product => ({
-                        ...product,
-                        createdAt: normalizeNotificationDate(
-                            product.createdAt
-                        )
-                    }))
-                );
-            }
-        } catch (error) {
+            products.sort(compareCatalogDates);
+
+            callback(products);
+        },
+        error => {
             if (!stopped) {
                 console.error(
                     'Product synchronization failed:',
                     error
                 );
             }
-        } finally {
-            refreshing = false;
-
-            if (!stopped) {
-                const delay = pending ? 0 : 30000;
-                pending = false;
-                timer = setTimeout(refresh, delay);
-            }
         }
-    };
-
-    const handleUpdate = () => {
-        void refresh();
-    };
-
-    window.addEventListener(
-        'gr-store-products-updated',
-        handleUpdate
     );
-
-    void refresh();
 
     return () => {
         stopped = true;
-
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-
-        window.removeEventListener(
-            'gr-store-products-updated',
-            handleUpdate
-        );
+        unsubscribe();
     };
 };
 
 export const getProduct = async (
     productId: string
 ): Promise<Product | null> => {
-    try {
-        const product = await publicStoreApi<Product>(
-            `/catalog/products/${encodeURIComponent(productId)}`
-        );
-
-        return {
-            ...product,
-            createdAt: normalizeNotificationDate(
-                product.createdAt
-            )
-        };
-    } catch (error) {
-        if (
-            error instanceof Error &&
-            error.message === 'Store API request failed: 404'
-        ) {
-            return null;
-        }
-
-        throw error;
+    if (
+        typeof productId !== 'string' ||
+        !productId ||
+        productId.includes('/') ||
+        productId === '.' ||
+        productId === '..'
+    ) {
+        return null;
     }
+
+    const snapshot = await catalogGetDoc(
+        catalogDoc(db, 'products', productId)
+    );
+
+    if (!snapshot.exists()) {
+        return null;
+    }
+
+    return normalizeCatalogProduct(
+        snapshot.id,
+        snapshot.data()
+    );
 };
 
 export const getCustomerPurchases = async (): Promise<Purchase[]> => {
-    const purchases = await storeApi<Purchase[]>(
-        '/account/purchases'
-    );
+    const customer = auth.currentUser;
 
-    return purchases.map(purchase => ({
-        ...purchase,
-        createdAt: normalizeNotificationDate(
-            purchase.createdAt
-        )
-    }));
-};
-
-export const subscribeToPurchases = (
-    callback: (purchases: Purchase[]) => void
-) => {
-    let stopped = false;
-    let refreshing = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const ownerUid = auth.currentUser?.uid;
-
-    const active = () =>
-        !stopped &&
-        Boolean(ownerUid) &&
-        auth.currentUser?.uid === ownerUid;
-
-    const refresh = async () => {
-        if (!active() || refreshing) return;
-
-        refreshing = true;
-
-        if (timer !== null) {
-            clearTimeout(timer);
-            timer = null;
-        }
-
-        try {
-            const purchases = await storeApi<Purchase[]>(
-                '/admin/purchases'
-            );
-
-            const normalizedPurchases = purchases.map(purchase => ({
-                ...purchase,
-                createdAt: normalizeNotificationDate(
-                    purchase.createdAt
-                )
-            }));
-
-            if (active()) {
-                callback(normalizedPurchases);
-            }
-        } catch (error) {
-            if (!stopped) {
-                callback([]);
-
-                console.error(
-                    'Failed to retrieve purchase ledger:',
-                    error
-                );
-            }
-        } finally {
-            refreshing = false;
-
-            if (active()) {
-                timer = setTimeout(() => {
-                    void refresh();
-                }, 30000);
-            }
-        }
-    };
-
-    const unsubscribeAuth = auth.onAuthStateChanged(user => {
-        if (!ownerUid || user?.uid !== ownerUid) {
-            if (timer !== null) {
-                clearTimeout(timer);
-                timer = null;
-            }
-
-            if (!stopped) {
-                callback([]);
-            }
-
-            stopped = true;
-        }
-    });
-
-    if (ownerUid) {
-        void refresh();
-    } else {
-        callback([]);
+    if (!customer) {
+        throw new Error('Authentication required');
     }
 
-    return () => {
-        stopped = true;
+    const purchases = await serverlessStoreApi<Purchase[]>(
+        'storePurchaseHistory',
+        {
+            method: 'GET'
+        }
+    );
 
-        if (timer !== null) {
-            clearTimeout(timer);
+    if (auth.currentUser?.uid !== customer.uid) {
+        throw new Error('Authentication session changed');
+    }
+
+    if (!Array.isArray(purchases)) {
+        throw new Error('Invalid purchase history response');
+    }
+
+    return purchases.map(purchase => {
+        if (
+            !purchase ||
+            typeof purchase !== 'object' ||
+            typeof purchase.id !== 'string' ||
+            !purchase.id ||
+            purchase.userId !== customer.uid
+        ) {
+            throw new Error('Invalid purchase record');
         }
 
-        unsubscribeAuth();
-    };
+        return {
+            ...purchase,
+            createdAt: normalizeNotificationDate(
+                purchase.createdAt
+            )
+        };
+    });
 };
+
+
 
 // Subscription Plan Services
-export const createSubscriptionPlan = async (
-    plan: Omit<SubscriptionPlan, 'id' | 'createdAt'>
-) => {
-    const cleanedPlan = cleanData(plan);
 
-    const result = await storeApi<{
-        success: boolean;
-        id: string;
-    }>('/admin/subscription-plans', {
-        method: 'POST',
-        body: JSON.stringify(cleanedPlan)
-    });
 
-    if (!result.success || !result.id) {
-        throw new Error('Subscription creation failed');
-    }
 
-    window.dispatchEvent(
-        new Event('gr-store-subscription-plans-updated')
-    );
 
-    void notifyStoreUsers('plan', result.id).catch(error => {
-        console.error(
-            'Failed to broadcast new plan notification:',
-            error
-        );
-    });
 
-    return { id: result.id };
-};
-
-export const updateSubscriptionPlan = async (
-    planId: string,
-    updates: Partial<SubscriptionPlan>
-) => {
-    const result = await storeApi<{ success: boolean }>(
-        `/admin/subscription-plans/${encodeURIComponent(planId)}`,
-        {
-            method: 'PATCH',
-            body: JSON.stringify(cleanData(updates))
-        }
-    );
-
-    if (!result.success) {
-        throw new Error('Subscription update failed');
-    }
-
-    window.dispatchEvent(
-        new Event('gr-store-subscription-plans-updated')
-    );
-};
-
-export const deleteSubscriptionPlan = async (
-    planId: string
-) => {
-    const result = await storeApi<{ success: boolean }>(
-        `/admin/subscription-plans/${encodeURIComponent(planId)}`,
-        {
-            method: 'DELETE'
-        }
-    );
-
-    if (!result.success) {
-        throw new Error('Subscription deletion failed');
-    }
-
-    window.dispatchEvent(
-        new Event('gr-store-subscription-plans-updated')
-    );
-};
 
 
 export const subscribeToSubscriptionPlans = (
     callback: (plans: SubscriptionPlan[]) => void
 ) => {
     let stopped = false;
-    let refreshing = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const refresh = async () => {
-        if (stopped || refreshing) return;
+    const unsubscribe = catalogSnapshot(
+        catalogCollection(db, 'subscriptionPlans'),
+        snapshot => {
+            if (stopped) return;
 
-        refreshing = true;
-
-        if (timer !== null) {
-            clearTimeout(timer);
-            timer = null;
-        }
-
-        try {
-            const plans = await publicStoreApi<SubscriptionPlan[]>(
-                '/catalog/subscription-plans'
+            const plans = snapshot.docs.map(document =>
+                normalizeCatalogPlan(
+                    document.id,
+                    document.data()
+                )
             );
 
-            const normalizedPlans = plans.map(plan => ({
-                ...plan,
-                createdAt: normalizeNotificationDate(
-                    plan.createdAt
-                )
-            }));
+            plans.sort(compareCatalogDates);
 
-            if (!stopped) {
-                callback(normalizedPlans);
-            }
-        } catch (error) {
+            callback(plans);
+        },
+        error => {
             if (!stopped) {
                 console.error(
                     'Failed to retrieve subscription plans:',
                     error
                 );
             }
-        } finally {
-            refreshing = false;
-
-            if (!stopped) {
-                timer = setTimeout(() => {
-                    void refresh();
-                }, 30000);
-            }
         }
-    };
-
-    const handleUpdate = () => {
-        void refresh();
-    };
-
-    window.addEventListener(
-        'gr-store-subscription-plans-updated',
-        handleUpdate
     );
-
-    void refresh();
 
     return () => {
         stopped = true;
-
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-
-        window.removeEventListener(
-            'gr-store-subscription-plans-updated',
-            handleUpdate
-        );
+        unsubscribe();
     };
 };

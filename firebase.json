@@ -1,0 +1,23 @@
+{
+    "firestore":  [
+                      {
+                          "database":  "ai-studio-651a0f3d-4a43-4ea0-9e3b-cb50262d1ace",
+                          "rules":  "firestore.rules",
+                          "indexes":  "firestore.indexes.json"
+                      }
+                  ],
+    "functions":  [
+                      {
+                          "source":  "functions",
+                          "codebase":  "store",
+                          "runtime":  "nodejs22",
+                          "ignore":  [
+                                         "node_modules",
+                                         ".git",
+                                         "firebase-debug.log",
+                                         "firebase-debug.*.log",
+                                         "*.local"
+                                     ]
+                      }
+                  ]
+}

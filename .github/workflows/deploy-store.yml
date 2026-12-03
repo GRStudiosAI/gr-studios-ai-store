@@ -13,6 +13,9 @@ concurrency:
   group: public-store-pages
   cancel-in-progress: false
 
+env:
+  VITE_STORE_FUNCTIONS_BASE_URL: "https://us-east1-ai-studio-applet-webapp-79ead.cloudfunctions.net/"
+
 jobs:
   build:
     name: Validate and Build Store
@@ -39,7 +42,74 @@ jobs:
       - name: Validate TypeScript
         run: npm run lint
 
+      - name: Validate Firebase build configuration
+        env:
+          VITE_FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
+        run: |
+          node --input-type=module <<'NODE'
+          const raw = process.env.VITE_FIREBASE_WEB_CONFIG;
+
+          if (!raw) {
+            throw new Error("Firebase repository secret is missing.");
+          }
+
+          let config;
+
+          try {
+            config = JSON.parse(raw);
+          } catch {
+            throw new Error("Firebase configuration is invalid JSON.");
+          }
+
+          if (config.projectId !== "ai-studio-applet-webapp-79ead") {
+            throw new Error("Incorrect Store Firebase project.");
+          }
+
+          if (config.firestoreDatabaseId !== undefined &&
+              config.firestoreDatabaseId !== "ai-studio-651a0f3d-4a43-4ea0-9e3b-cb50262d1ace") {
+            throw new Error("Incorrect Store Firestore database.");
+          }
+
+          const allowed = new Set([
+            "apiKey",
+            "authDomain",
+            "projectId",
+            "storageBucket",
+            "messagingSenderId",
+            "appId",
+            "measurementId", "firestoreDatabaseId"
+          ]);
+
+          for (const key of Object.keys(config)) {
+            if (!allowed.has(key)) {
+              throw new Error("Unexpected configuration field.");
+            }
+          }
+
+          for (const key of [
+            "apiKey",
+            "authDomain",
+            "projectId",
+            "appId"
+          ]) {
+            if (
+              typeof config[key] !== "string" ||
+              !config[key].trim()
+            ) {
+              throw new Error(`Missing Firebase field: ${key}`);
+            }
+          }
+
+          if (!/^AIza[A-Za-z0-9_-]+$/.test(config.apiKey)) {
+            throw new Error("Invalid Firebase client API key.");
+          }
+
+          console.log("Firebase public configuration validated.");
+          NODE
+
       - name: Build public Store
+        env:
+          VITE_FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
         run: npm run build
 
       - name: Validate compiled website

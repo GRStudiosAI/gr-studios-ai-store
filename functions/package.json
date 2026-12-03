@@ -1,0 +1,21 @@
+{
+    "name": "gr-studios-ai-store-functions",
+    "version": "1.0.0",
+    "private": true,
+    "description": "GR Studios AI LLC Store serverless services",
+    "main": "index.js",
+    "type": "module",
+    "engines": {
+        "node": "22"
+    },
+    "scripts": {
+        "lint": "node --check index.js"
+    },
+    "dependencies": {
+        "@aws-sdk/client-s3": "3.1184.0",
+        "@aws-sdk/s3-request-presigner": "3.1184.0",
+        "firebase-admin": "14.5.1",
+        "firebase-functions": "7.4.0",
+        "stripe": "23.2.0"
+    }
+}
